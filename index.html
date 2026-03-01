@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICU Sepsis Early Warning System | Multimodal Deep Learning</title>
+    <meta name="description" content="Advanced multimodal deep learning system for early sepsis detection in ICU patients using vital signs and electronic health records.">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏥</text></svg>">
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loading-overlay">
+    <div class="loading-spinner-large"></div>
+    <p>Initializing ML Model & Loading Dataset...</p>
+</div>
+
+<!-- ═══════════════════════ HERO ═══════════════════════ -->
+<header class="hero">
+    <div class="hero-badge">
+        <span class="pulse-dot"></span>
+        ICU Clinical Decision Support
+    </div>
+    <h1>Sepsis Early Warning System</h1>
+    <p>Multimodal Deep Learning for Early Sepsis Detection Using Vital Signs and Electronic Health Records in Intensive Care Units</p>
+
+    <!-- ECG Animation -->
+    <div class="ecg-container">
+        <svg id="ecg-svg" class="ecg-line" viewBox="0 0 1000 50" preserveAspectRatio="none"></svg>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- ═══════════════════════ DASHBOARD STATS ═══════════════════════ -->
+    <section id="dashboard">
+        <div class="section-header">
+            <div class="icon">📊</div>
+            <h2>Dataset Overview</h2>
+            <span class="subtitle">ICU Patient Cohort Statistics</span>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card accent-cyan">
+                <div class="stat-icon">👥</div>
+                <div class="stat-value" id="stat-total" data-animate>—</div>
+                <div class="stat-label">Total Patients</div>
+            </div>
+            <div class="stat-card accent-red">
+                <div class="stat-icon">🦠</div>
+                <div class="stat-value" id="stat-sepsis-rate" data-animate>—</div>
+                <div class="stat-label">Sepsis Rate</div>
+            </div>
+            <div class="stat-card accent-amber">
+                <div class="stat-icon">🎂</div>
+                <div class="stat-value" id="stat-avg-age" data-animate>—</div>
+                <div class="stat-label">Avg Age (years)</div>
+            </div>
+            <div class="stat-card accent-purple">
+                <div class="stat-icon">📋</div>
+                <div class="stat-value" id="stat-avg-sofa" data-animate>—</div>
+                <div class="stat-label">Avg SOFA Score</div>
+            </div>
+            <div class="stat-card accent-green">
+                <div class="stat-icon">❤️</div>
+                <div class="stat-value" id="stat-avg-hr" data-animate>—</div>
+                <div class="stat-label">Avg Heart Rate</div>
+            </div>
+            <div class="stat-card accent-blue">
+                <div class="stat-icon">🌡️</div>
+                <div class="stat-value" id="stat-avg-temp" data-animate>—</div>
+                <div class="stat-label">Avg Temperature</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════ MODEL INFO ═══════════════════════ -->
+    <section id="model-info">
+        <div class="section-header">
+            <div class="icon">🧠</div>
+            <h2>Model Performance</h2>
+            <span class="subtitle">Deep Neural Network Metrics</span>
+        </div>
+
+        <div class="model-info-grid">
+            <!-- Architecture -->
+            <div class="model-card">
+                <h3>Network Architecture</h3>
+                <div class="arch-layer">
+                    <span class="layer-type">Input</span>
+                    <span class="layer-detail">Patient Features</span>
+                </div>
+                <div class="arch-arrow">↓</div>
+                <div id="arch-layers">
+                    <!-- Filled by JS -->
+                    <div class="arch-layer"><span class="layer-type">Loading...</span></div>
+                </div>
+                <div class="arch-arrow">↓</div>
+                <div class="arch-layer" style="border-color: rgba(0,230,118,0.3); background: rgba(0,230,118,0.05);">
+                    <span class="layer-type" style="color: var(--accent-green);">Output</span>
+                    <span class="layer-detail">Sepsis Probability</span>
+                </div>
+            </div>
+
+            <!-- Accuracy & Training -->
+            <div class="model-card">
+                <h3>Training Accuracy</h3>
+                <div style="text-align: center; margin-bottom: 16px;">
+                    <div style="font-size: 2.5rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: var(--accent-green);" id="model-accuracy">—</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Test Accuracy</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="training-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════════════════ PREDICTION ═══════════════════════ -->
+    <section class="prediction-section" id="prediction">
+        <div class="section-header">
+            <div class="icon">🔬</div>
+            <h2>Sepsis Risk Prediction</h2>
+            <span class="subtitle">Enter Patient Data</span>
+        </div>
+
+        <form id="prediction-form" onsubmit="event.preventDefault(); predict();">
+
+            <!-- Tab Navigation -->
+            <div class="tab-nav">
+                <button type="button" class="tab-btn active" onclick="switchTab(0)">👤 Demographics</button>
+                <button type="button" class="tab-btn" onclick="switchTab(1)">❤️ Vital Signs</button>
+                <button type="button" class="tab-btn" onclick="switchTab(2)">🧪 Lab Results</button>
+                <button type="button" class="tab-btn" onclick="switchTab(3)">📋 Clinical Scores</button>
+                <button type="button" class="tab-btn" onclick="switchTab(4)">💊 Treatments</button>
+            </div>
+
+            <!-- Tab 0: Demographics -->
+            <div class="tab-content active" id="tab-0">
+                <div class="form-card">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label><span class="emoji">🎂</span> Age</label>
+                            <input type="number" id="input-age" placeholder="18–89" min="18" max="100">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">⚧</span> Gender</label>
+                            <select id="input-gender">
+                                <option value="">Select</option>
+                                <option value="M">Male</option>
+                                <option value="F">Female</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">⚖️</span> Weight (kg)</label>
+                            <input type="number" id="input-weight_kg" placeholder="45–250" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📏</span> Height (cm)</label>
+                            <input type="number" id="input-height_cm" placeholder="150–200" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📊</span> BMI</label>
+                            <input type="number" id="input-bmi" placeholder="Auto or manual" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🌍</span> Ethnicity</label>
+                            <select id="input-ethnicity">
+                                <option value="">Select</option>
+                                <option value="White">White</option>
+                                <option value="Black">Black</option>
+                                <option value="Hispanic">Hispanic</option>
+                                <option value="Asian">Asian</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🏥</span> Insurance</label>
+                            <select id="input-insurance">
+                                <option value="">Select</option>
+                                <option value="Private">Private</option>
+                                <option value="Medicare">Medicare</option>
+                                <option value="Medicaid">Medicaid</option>
+                                <option value="Self-Pay">Self-Pay</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🚪</span> Admit Source</label>
+                            <select id="input-hospital_admit_source">
+                                <option value="">Select</option>
+                                <option value="ED">Emergency Dept</option>
+                                <option value="OR">Operating Room</option>
+                                <option value="Floor">Floor</option>
+                                <option value="Transfer">Transfer</option>
+                                <option value="Direct">Direct</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🕐</span> Admit Hour (0–23)</label>
+                            <input type="number" id="input-icu_admit_time_hour" placeholder="0–23" min="0" max="23">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📅</span> Day of Week (1–7)</label>
+                            <input type="number" id="input-day_of_week" placeholder="1=Mon, 7=Sun" min="1" max="7">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 1: Vital Signs -->
+            <div class="tab-content" id="tab-1">
+                <div class="form-card">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label><span class="emoji">❤️</span> Heart Rate Mean (bpm)</label>
+                            <input type="number" id="input-hr_mean" placeholder="40–240" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📈</span> Heart Rate Max</label>
+                            <input type="number" id="input-hr_max" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📉</span> Heart Rate Min</label>
+                            <input type="number" id="input-hr_min" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📊</span> Heart Rate Std</label>
+                            <input type="number" id="input-hr_std" placeholder="" step="0.1">
+                        </div>
+
+                        <div class="form-group">
+                            <label><span class="emoji">🩸</span> SBP Mean (mmHg)</label>
+                            <input type="number" id="input-sbp_mean" placeholder="50–210" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📈</span> SBP Max</label>
+                            <input type="number" id="input-sbp_max" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📉</span> SBP Min</label>
+                            <input type="number" id="input-sbp_min" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📊</span> SBP Std</label>
+                            <input type="number" id="input-sbp_std" placeholder="" step="0.1">
+                        </div>
+
+                        <div class="form-group">
+                            <label><span class="emoji">🩸</span> DBP Mean (mmHg)</label>
+                            <input type="number" id="input-dbp_mean" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📈</span> DBP Max</label>
+                            <input type="number" id="input-dbp_max" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📉</span> DBP Min</label>
+                            <input type="number" id="input-dbp_min" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📊</span> DBP Std</label>
+                            <input type="number" id="input-dbp_std" placeholder="" step="0.1">
+                        </div>
+
+                        <div class="form-group">
+                            <label><span class="emoji">🗺️</span> MAP Mean</label>
+                            <input type="number" id="input-map_mean" placeholder="" step="0.1">
+                        </div>
+
+                        <div class="form-group">
+                            <label><span class="emoji">🌡️</span> Temperature Mean (°C)</label>
+                            <input type="number" id="input-temp_celsius_mean" placeholder="35–42" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📈</span> Temperature Max</label>
+                            <input type="number" id="input-temp_celsius_max" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📉</span> Temperature Min</label>
+                            <input type="number" id="input-temp_celsius_min" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📊</span> Temperature Std</label>
+                            <input type="number" id="input-temp_celsius_std" placeholder="" step="0.01">
+                        </div>
+
+                        <div class="form-group">
+                            <label><span class="emoji">🫁</span> SpO₂ Mean (%)</label>
+                            <input type="number" id="input-spo2_mean" placeholder="80–100" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📉</span> SpO₂ Min</label>
+                            <input type="number" id="input-spo2_min" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📈</span> SpO₂ Max</label>
+                            <input type="number" id="input-spo2_max" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📊</span> SpO₂ Std</label>
+                            <input type="number" id="input-spo2_std" placeholder="" step="0.01">
+                        </div>
+
+                        <div class="form-group">
+                            <label><span class="emoji">🫁</span> Resp. Rate Mean</label>
+                            <input type="number" id="input-respiratory_rate_mean" placeholder="8–40" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📈</span> Resp. Rate Max</label>
+                            <input type="number" id="input-respiratory_rate_max" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📉</span> Resp. Rate Min</label>
+                            <input type="number" id="input-respiratory_rate_min" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📊</span> Resp. Rate Std</label>
+                            <input type="number" id="input-respiratory_rate_std" placeholder="" step="0.1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Lab Results -->
+            <div class="tab-content" id="tab-2">
+                <div class="form-card">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> WBC Count</label>
+                            <input type="number" id="input-wbc" placeholder="×10³/μL" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> Lactate (mmol/L)</label>
+                            <input type="number" id="input-lactate_mmol" placeholder="0.5–20" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> Creatinine (mg/dL)</label>
+                            <input type="number" id="input-creatinine" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🩸</span> Platelet Count</label>
+                            <input type="number" id="input-platelet_count" placeholder="×10³/μL" step="1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> Bilirubin Total</label>
+                            <input type="number" id="input-bilirubin_total" placeholder="mg/dL" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🍬</span> Glucose (mg/dL)</label>
+                            <input type="number" id="input-glucose" placeholder="" step="1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> pH Arterial</label>
+                            <input type="number" id="input-ph_arterial" placeholder="7.00–7.60" step="0.001">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🫁</span> PaO₂/FiO₂ Ratio</label>
+                            <input type="number" id="input-pao2_fio2_ratio" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> INR</label>
+                            <input type="number" id="input-inr" placeholder="" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧂</span> Sodium (mEq/L)</label>
+                            <input type="number" id="input-sodium" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> Potassium (mEq/L)</label>
+                            <input type="number" id="input-potassium" placeholder="" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> Chloride (mEq/L)</label>
+                            <input type="number" id="input-chloride" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧪</span> Bicarbonate (mEq/L)</label>
+                            <input type="number" id="input-bicarbonate" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🩸</span> Hematocrit (%)</label>
+                            <input type="number" id="input-hematocrit" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🩸</span> Hemoglobin (g/dL)</label>
+                            <input type="number" id="input-hemoglobin" placeholder="" step="0.1">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Clinical Scores & Comorbidities -->
+            <div class="tab-content" id="tab-3">
+                <div class="form-card">
+                    <div class="form-grid" style="margin-bottom: 24px;">
+                        <div class="form-group">
+                            <label><span class="emoji">📋</span> SOFA Score</label>
+                            <input type="number" id="input-sofa_score" placeholder="0–24" min="0" max="24">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📋</span> APACHE IV Score</label>
+                            <input type="number" id="input-apache_iv" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📋</span> qSOFA</label>
+                            <input type="number" id="input-qsofa" placeholder="0–3" min="0" max="3">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">📋</span> SIRS Criteria</label>
+                            <input type="number" id="input-sirs_criteria" placeholder="0–4" min="0" max="4">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🧠</span> GCS Total</label>
+                            <input type="number" id="input-gcs_total" placeholder="3–15" min="3" max="15">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🕐</span> ICU LOS (hours)</label>
+                            <input type="number" id="input-icu_los_hours" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🔄</span> 30-Day Readmission</label>
+                            <select id="input-readmission_30day">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h3 style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px;">Comorbidities</h3>
+                    <div class="checkbox-grid">
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-diabetes"> Diabetes
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-hypertension"> Hypertension
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-chf"> CHF
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-copd"> COPD
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-chronic_kidney_disease"> Chronic Kidney Disease
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-liver_disease"> Liver Disease
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-immunosuppression"> Immunosuppression
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-cad"> CAD
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-atrial_fibrillation"> Atrial Fibrillation
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="input-cancer_active"> Active Cancer
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: Treatments -->
+            <div class="tab-content" id="tab-4">
+                <div class="form-card">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label><span class="emoji">💊</span> Vasopressors</label>
+                            <select id="input-vasopressors_flag">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🫁</span> Mechanical Ventilation</label>
+                            <select id="input-mechanical_ventilation">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">🫁</span> FiO₂ (%)</label>
+                            <input type="number" id="input-fio2_percent" placeholder="21–100" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">💊</span> Antibiotics (24h)</label>
+                            <select id="input-antibiotics_24h">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">💧</span> Fluids (mL/24h)</label>
+                            <input type="number" id="input-fluids_ml_24h" placeholder="" step="1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">😴</span> Sedation Score</label>
+                            <input type="number" id="input-sedation_score" placeholder="" step="0.1">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">💊</span> Vasopressor Dose (mcg/kg/min)</label>
+                            <input type="number" id="input-vasopressor_dose_mcg_kg_min" placeholder="" step="0.001">
+                        </div>
+                        <div class="form-group">
+                            <label><span class="emoji">💉</span> Insulin Infusion</label>
+                            <select id="input-insulin_infusion_flag">
+                                <option value="0">No</option>
+                                <option value="1">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="action-bar">
+                <button type="submit" class="btn btn-primary" id="predict-btn">
+                    <span class="spinner"></span>
+                    🔬 Predict Sepsis Risk
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="loadSample()">
+                    📋 Load Sample Patient
+                </button>
+                <button type="button" class="btn btn-danger" onclick="clearForm()">
+                    🗑️ Clear Form
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- ═══════════════════════ RESULTS ═══════════════════════ -->
+    <section class="results-panel" id="results-panel">
+        <div class="section-header">
+            <div class="icon">📊</div>
+            <h2>Prediction Results</h2>
+        </div>
+
+        <div class="result-card">
+            <div class="result-grid">
+                <!-- Gauge -->
+                <div class="gauge-wrapper">
+                    <div class="gauge-container">
+                        <canvas id="gauge-canvas"></canvas>
+                        <div class="gauge-center">
+                            <div class="gauge-value" id="gauge-value">0%</div>
+                            <div class="gauge-label">Sepsis Risk</div>
+                        </div>
+                    </div>
+                    <div class="risk-badge low" id="risk-badge">Low Risk</div>
+                </div>
+
+                <!-- Factors & Recommendation -->
+                <div class="factors-section">
+                    <h3>🔍 Top Contributing Factors</h3>
+                    <div id="factors-list">
+                        <!-- Filled dynamically -->
+                    </div>
+
+                    <div class="recommendation low" id="recommendation">
+                        Awaiting prediction...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+<footer class="footer">
+    <p><span class="footer-brand">🏥 ICU Sepsis Early Warning System</span> — Multimodal Deep Learning Clinical Decision Support</p>
+    <p style="margin-top:6px;">Powered by TensorFlow + Flask | Research Project</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
